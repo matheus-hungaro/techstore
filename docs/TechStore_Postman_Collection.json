@@ -1,0 +1,175 @@
+{
+  "info": {
+    "name": "TechStore - Testes Funcionais (CT001-CT032)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "tokenAdmin", "value": "" },
+    { "key": "tokenCliente1", "value": "" },
+    { "key": "produtoCriadoId", "value": "" },
+    { "key": "pedidoCriadoId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Autenticação (CT001 - CT007)",
+      "item": [
+        {
+          "name": "CT001 - Cadastrar Novo Cliente",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201 Created', () => pm.response.to.have.status(201));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"nome\":\"João Silva\",\"email\":\"joao.postman@email.com\",\"cpf\":\"98765432100\",\"senha\":\"Senha@123\"}" },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "CT003 - Bloquear Cadastro Duplicado",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 409 Conflict', () => pm.response.to.have.status(409));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"nome\":\"Duplicado\",\"email\":\"cliente1@techstore.com\",\"cpf\":\"11122233344\",\"senha\":\"Senha@123\"}" },
+            "url": "{{baseUrl}}/api/auth/register"
+          }
+        },
+        {
+          "name": "CT004 - Login Cliente 1",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200)); pm.collectionVariables.set('tokenCliente1', pm.response.json().token);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"cliente1@techstore.com\",\"senha\":\"Cliente@123\"}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "CT005 - Login Admin",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200)); pm.collectionVariables.set('tokenAdmin', pm.response.json().token);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"admin@techstore.com\",\"senha\":\"Admin@123\"}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "CT006 - Login Senha Incorreta",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 401 Unauthorized', () => pm.response.to.have.status(401));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"email\":\"cliente1@techstore.com\",\"senha\":\"Errada\"}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Catálogo Público (CT008 - CT010)",
+      "item": [
+        {
+          "name": "CT008 - Listar Produtos Ativos",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/produtos" }
+        },
+        {
+          "name": "CT009 - Filtrar Produtos por Nome",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/produtos?nome=Mouse" }
+        },
+        {
+          "name": "CT010 - Bloquear Acesso a Produto Inativo",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 404 Not Found', () => pm.response.to.have.status(404));"] } }],
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/produtos/4" }
+        }
+      ]
+    },
+    {
+      "name": "3. Carrinho e Checkout (CT011 - CT019)",
+      "item": [
+        {
+          "name": "CT011 - Adicionar Produto ao Carrinho",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201', () => pm.response.to.have.status(201));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenCliente1}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"produtoId\":2,\"quantidade\":2}" },
+            "url": "{{baseUrl}}/api/carrinho/itens"
+          }
+        },
+        {
+          "name": "CT012 - Bloquear Quantidade Acima do Estoque",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 400 Bad Request', () => pm.response.to.have.status(400));"] } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenCliente1}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"produtoId\":1,\"quantidade\":99}" },
+            "url": "{{baseUrl}}/api/carrinho/itens"
+          }
+        },
+        {
+          "name": "CT016 - Finalizar Compra (Checkout Simulado)",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201 Created', () => pm.response.to.have.status(201)); pm.collectionVariables.set('pedidoCriadoId', pm.response.json().id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCliente1}}" }],
+            "url": "{{baseUrl}}/api/pedidos/checkout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Pedidos, Cancelamento e Admin (CT020 - CT032)",
+      "item": [
+        {
+          "name": "CT020 - Consultar Meus Pedidos",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCliente1}}" }],
+            "url": "{{baseUrl}}/api/pedidos/meus"
+          }
+        },
+        {
+          "name": "CT025 - Admin Cadastrar Novo Produto",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 201 Created', () => pm.response.to.have.status(201)); pm.collectionVariables.set('produtoCriadoId', pm.response.json().id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"nome\":\"SSD NVMe 1TB\",\"descricao\":\"PCIe 4.0\",\"categoria\":\"Armazenamento\",\"preco\":489.90,\"estoque\":15}" },
+            "url": "{{baseUrl}}/api/admin/produtos"
+          }
+        },
+        {
+          "name": "CT029 - Cliente Bloqueado em Rota Admin",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 403 Forbidden', () => pm.response.to.have.status(403));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenCliente1}}" }],
+            "url": "{{baseUrl}}/api/admin/produtos"
+          }
+        },
+        {
+          "name": "CT030 - Admin Consultar Vendas Realizadas",
+          "event": [{ "listen": "test", "script": { "exec": ["pm.test('Status 200', () => pm.response.to.have.status(200));"] } }],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{tokenAdmin}}" }],
+            "url": "{{baseUrl}}/api/admin/vendas"
+          }
+        }
+      ]
+    }
+  ]
+}

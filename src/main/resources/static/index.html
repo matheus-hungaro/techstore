@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechStore — Loja Virtual de Informática</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js" defer></script>
+</head>
+<body>
+    <header class="topbar no-print">
+        <div class="container topbar-inner">
+            <div class="brand" onclick="navegar('catalogo')">
+                <span class="brand-logo" id="wl-logo">TS</span>
+                <div>
+                    <strong id="wl-nome">TechStore</strong>
+                    <small id="wl-slogan">Loja Virtual de Informática</small>
+                </div>
+            </div>
+            <nav class="nav-links" id="nav-links">
+                <button class="nav-btn active" data-view="catalogo" onclick="navegar('catalogo')">Catálogo</button>
+                <button class="nav-btn hidden" id="btn-nav-carrinho" data-view="carrinho" onclick="navegar('carrinho')">
+                    Meu Carrinho <span id="badge-carrinho" class="cart-badge hidden">0</span>
+                </button>
+                <button class="nav-btn hidden" id="btn-nav-pedidos" data-view="pedidos" onclick="navegar('pedidos')">Meus Pedidos</button>
+                <button class="nav-btn hidden" id="btn-nav-admin" data-view="admin" onclick="navegar('admin')">Painel Admin</button>
+                <button class="nav-btn" id="btn-nav-auth" data-view="auth" onclick="navegar('auth')">Entrar / Cadastrar</button>
+                <span class="user-badge hidden" id="user-badge"></span>
+                <button class="nav-btn btn-danger-outline hidden" id="btn-nav-sair" onclick="sair()">Sair</button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="alerta-global" class="alert hidden no-print"></div>
+
+        <!-- VIEW: CATÁLOGO PÚBLICO (UC003) -->
+        <section id="view-catalogo" class="view">
+            <div class="hero-banner">
+                <div class="hero-content">
+                    <span class="hero-pill">Entrega Rápida • Até 10x sem juros • PIX Instantâneo</span>
+                    <h1 id="wl-banner-titulo">Hardware e Tecnologia de Alta Performance</h1>
+                    <p id="wl-banner-subtitulo">Notebooks, periféricos gamers, monitores e upgrades com garantia e estoque em tempo real.</p>
+                </div>
+                <div class="hero-stats">
+                    <div class="hero-stat-item">
+                        <strong id="hero-total-produtos">16</strong>
+                        <span>Produtos em oferta</span>
+                    </div>
+                    <div class="hero-stat-item">
+                        <strong>10x</strong>
+                        <span>Sem juros no cartão</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="catalog-toolbar card mb-16">
+                <div class="category-pills" id="category-pills">
+                    <button class="cat-pill active" onclick="selecionarCategoriaPill('')">Todas</button>
+                    <button class="cat-pill" onclick="selecionarCategoriaPill('Notebooks')">Notebooks</button>
+                    <button class="cat-pill" onclick="selecionarCategoriaPill('Periféricos')">Periféricos</button>
+                    <button class="cat-pill" onclick="selecionarCategoriaPill('Monitores')">Monitores</button>
+                    <button class="cat-pill" onclick="selecionarCategoriaPill('Armazenamento')">Armazenamento</button>
+                    <button class="cat-pill" onclick="selecionarCategoriaPill('Hardware')">Hardware</button>
+                </div>
+                <div class="filters">
+                    <input type="text" id="filtro-nome" placeholder="Buscar produto por nome..." onkeydown="if(event.key==='Enter') carregarCatalogo()">
+                    <select id="filtro-categoria" onchange="sincronizarPillECarregar()">
+                        <option value="">Todas as categorias</option>
+                        <option value="Notebooks">Notebooks</option>
+                        <option value="Periféricos">Periféricos</option>
+                        <option value="Monitores">Monitores</option>
+                        <option value="Armazenamento">Armazenamento</option>
+                        <option value="Hardware">Hardware</option>
+                    </select>
+                    <select id="filtro-ordem" onchange="renderizarCatalogoAtual()">
+                        <option value="padrao">Ordenar: Padrão</option>
+                        <option value="menor-preco">Menor preço</option>
+                        <option value="maior-preco">Maior preço</option>
+                        <option value="nome">Nome (A-Z)</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="carregarCatalogo()">Pesquisar</button>
+                    <button class="btn btn-secondary" onclick="limparFiltrosCatalogo()">Limpar</button>
+                </div>
+            </div>
+
+            <div id="grid-produtos" class="product-grid"></div>
+        </section>
+
+        <!-- VIEW: LOGIN E CADASTRO (UC001, UC002) -->
+        <section id="view-auth" class="view hidden">
+            <div class="auth-wrapper">
+                <div id="card-login" class="card auth-card">
+                    <h2>Acesso ao Sistema</h2>
+                    <form id="form-login" onsubmit="executarLogin(event)">
+                        <div class="form-group">
+                            <label for="login-email">E-mail</label>
+                            <input type="email" id="login-email" placeholder="seu@email.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="login-senha">Senha</label>
+                            <input type="password" id="login-senha" placeholder="Digite sua senha">
+                        </div>
+                        <div class="actions-row">
+                            <button type="submit" class="btn btn-primary">Entrar</button>
+                            <button type="button" class="btn btn-secondary" onclick="alternarFormAuth('cadastro')">Cadastre-se</button>
+                        </div>
+                    </form>
+                    <div class="demo-hint">
+                        <strong>Acesso rápido para demonstração:</strong>
+                        <div class="actions-row mt-8">
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="preencherDemo('cliente1@techstore.com','Cliente@123')">Preencher Cliente</button>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="preencherDemo('admin@techstore.com','Admin@123')">Preencher Admin</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="card-cadastro" class="card auth-card hidden">
+                    <h2>Cadastro de Cliente</h2>
+                    <form id="form-cadastro" onsubmit="executarCadastro(event)">
+                        <div class="form-group">
+                            <label for="cad-nome">Nome Completo</label>
+                            <input type="text" id="cad-nome" placeholder="Ex.: João Silva">
+                        </div>
+                        <div class="form-group">
+                            <label for="cad-email">E-mail</label>
+                            <input type="email" id="cad-email" placeholder="Ex.: joao@email.com">
+                        </div>
+                        <div class="form-group">
+                            <label for="cad-cpf">CPF (11 dígitos numéricos)</label>
+                            <input type="text" id="cad-cpf" maxlength="11" placeholder="12345678901">
+                        </div>
+                        <div class="form-group">
+                            <label for="cad-senha">Senha (mín. 6 caracteres)</label>
+                            <input type="password" id="cad-senha" placeholder="Mínimo 6 caracteres">
+                        </div>
+                        <div class="actions-row">
+                            <button type="submit" class="btn btn-primary">Cadastrar</button>
+                            <button type="button" class="btn btn-secondary" onclick="alternarFormAuth('login')">Voltar ao Login</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW: MEU CARRINHO E CHECKOUT (UC004, UC005) -->
+        <section id="view-carrinho" class="view hidden">
+            <div class="section-header">
+                <h1>Meu Carrinho</h1>
+                <button class="btn btn-secondary" onclick="navegar('catalogo')">Continuar Comprando</button>
+            </div>
+            <div class="card">
+                <div id="conteudo-carrinho"></div>
+            </div>
+        </section>
+
+        <!-- VIEW: MEUS PEDIDOS (UC006, UC007) -->
+        <section id="view-pedidos" class="view hidden">
+            <div class="section-header">
+                <h1>Meus Pedidos</h1>
+                <button class="btn btn-secondary" onclick="carregarMeusPedidos()">Atualizar</button>
+            </div>
+            <div class="card">
+                <div id="conteudo-meus-pedidos"></div>
+            </div>
+        </section>
+
+        <!-- VIEW: PAINEL ADMINISTRATIVO (UC008, UC009 + DASHBOARD + WHITE-LABEL) -->
+        <section id="view-admin" class="view hidden">
+            <div class="section-header">
+                <h1>Painel Administrativo</h1>
+                <div class="admin-tabs">
+                    <button class="btn btn-primary" id="tab-admin-dashboard" onclick="alternarAbaAdmin('dashboard')">Dashboard</button>
+                    <button class="btn btn-secondary" id="tab-admin-produtos" onclick="alternarAbaAdmin('produtos')">Produtos e Estoque</button>
+                    <button class="btn btn-secondary" id="tab-admin-pedidos" onclick="alternarAbaAdmin('pedidos')">Pedidos e Vendas</button>
+                    <button class="btn btn-secondary" id="tab-admin-whitelabel" onclick="alternarAbaAdmin('whitelabel')">Personalizar Loja</button>
+                </div>
+            </div>
+
+            <!-- ABA ADMIN: DASHBOARD GERENCIAL -->
+            <div id="admin-sec-dashboard">
+                <div class="stats-grid mb-16">
+                    <div class="card stat-card">
+                        <span class="stat-label">Faturamento Total</span>
+                        <strong class="stat-value text-success" id="dash-faturamento">R$ 0,00</strong>
+                    </div>
+                    <div class="card stat-card">
+                        <span class="stat-label">Vendas Efetivas</span>
+                        <strong class="stat-value" id="dash-qtd-vendas">0</strong>
+                    </div>
+                    <div class="card stat-card">
+                        <span class="stat-label">Ticket Médio</span>
+                        <strong class="stat-value" id="dash-ticket-medio">R$ 0,00</strong>
+                    </div>
+                    <div class="card stat-card">
+                        <span class="stat-label">Estoque Crítico (&le; 3 un.)</span>
+                        <strong class="stat-value text-danger" id="dash-estoque-critico">0</strong>
+                    </div>
+                </div>
+
+                <div class="charts-grid mb-16">
+                    <div class="card">
+                        <h3 class="mb-16">Estoque por Categoria</h3>
+                        <div class="chart-box"><canvas id="chart-categorias"></canvas></div>
+                    </div>
+                    <div class="card">
+                        <h3 class="mb-16">Pedidos por Status</h3>
+                        <div class="chart-box"><canvas id="chart-status"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="mb-16">Alerta de Estoque Crítico e Esgotados</h3>
+                    <div id="lista-estoque-critico"></div>
+                </div>
+            </div>
+
+            <!-- ABA ADMIN: PRODUTOS E ESTOQUE -->
+            <div id="admin-sec-produtos" class="hidden">
+                <div class="card mb-16">
+                    <div class="toolbar-admin">
+                        <div class="filters">
+                            <input type="text" id="admin-filtro-nome" placeholder="Filtrar por nome...">
+                            <select id="admin-filtro-status">
+                                <option value="">Todos os status</option>
+                                <option value="true">Ativos</option>
+                                <option value="false">Inativos</option>
+                            </select>
+                            <button class="btn btn-secondary" onclick="carregarProdutosAdmin()">Filtrar</button>
+                        </div>
+                        <button class="btn btn-success" onclick="abrirModalProduto()">+ Novo Produto</button>
+                    </div>
+                </div>
+                <div class="card table-responsive">
+                    <div id="tabela-produtos-admin"></div>
+                </div>
+            </div>
+
+            <!-- ABA ADMIN: PEDIDOS E VENDAS -->
+            <div id="admin-sec-pedidos" class="hidden">
+                <div class="stats-grid mb-16">
+                    <div class="card stat-card">
+                        <span class="stat-label">Vendas Realizadas (Exceto Cancelados)</span>
+                        <strong class="stat-value" id="stat-qtd-vendas">0</strong>
+                    </div>
+                    <div class="card stat-card">
+                        <span class="stat-label">Valor Total Faturado</span>
+                        <strong class="stat-value text-success" id="stat-total-faturado">R$ 0,00</strong>
+                    </div>
+                </div>
+                <div class="card table-responsive">
+                    <div id="tabela-pedidos-admin"></div>
+                </div>
+            </div>
+
+            <!-- ABA ADMIN: PERSONALIZAR LOJA (WHITE-LABEL) -->
+            <div id="admin-sec-whitelabel" class="hidden">
+                <div class="card">
+                    <h2>Personalização da Marca (Modo White-Label)</h2>
+                    <p class="muted mt-8 mb-16">Adapte o sistema em segundos para apresentar a loja com a identidade visual de qualquer cliente.</p>
+                    <form onsubmit="salvarWhiteLabel(event)">
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="cfg-nome">Nome da Loja</label>
+                                <input type="text" id="cfg-nome" placeholder="TechStore">
+                            </div>
+                            <div class="form-group">
+                                <label for="cfg-logo">Sigla do Logo (2 a 3 letras)</label>
+                                <input type="text" id="cfg-logo" maxlength="3" placeholder="TS">
+                            </div>
+                        </div>
+                        <div class="form-row-2">
+                            <div class="form-group">
+                                <label for="cfg-slogan">Slogan no Cabeçalho</label>
+                                <input type="text" id="cfg-slogan" placeholder="Loja Virtual de Informática">
+                            </div>
+                            <div class="form-group">
+                                <label for="cfg-whatsapp">WhatsApp Comercial (somente números com DDI+DDD)</label>
+                                <input type="text" id="cfg-whatsapp" placeholder="5561999999999">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="cfg-banner-titulo">Título do Banner Principal</label>
+                            <input type="text" id="cfg-banner-titulo">
+                        </div>
+                        <div class="form-group">
+                            <label for="cfg-banner-subtitulo">Subtítulo do Banner Principal</label>
+                            <input type="text" id="cfg-banner-subtitulo">
+                        </div>
+                        <div class="form-group">
+                            <label for="cfg-cor">Cor Principal da Marca</label>
+                            <div class="color-presets">
+                                <input type="color" id="cfg-cor" value="#2563eb" style="width:64px;height:40px;padding:2px;">
+                                <button type="button" class="swatch" style="background:#2563eb" onclick="definirCorPreset('#2563eb')" title="Azul Tech"></button>
+                                <button type="button" class="swatch" style="background:#7c3aed" onclick="definirCorPreset('#7c3aed')" title="Roxo Gamer"></button>
+                                <button type="button" class="swatch" style="background:#059669" onclick="definirCorPreset('#059669')" title="Verde Esmeralda"></button>
+                                <button type="button" class="swatch" style="background:#ea580c" onclick="definirCorPreset('#ea580c')" title="Laranja Energia"></button>
+                                <button type="button" class="swatch" style="background:#dc2626" onclick="definirCorPreset('#dc2626')" title="Vermelho Oferta"></button>
+                            </div>
+                        </div>
+                        <div class="actions-row mt-16">
+                            <button type="submit" class="btn btn-primary">Aplicar Identidade Visual</button>
+                            <button type="button" class="btn btn-secondary" onclick="resetarWhiteLabel()">Restaurar Padrão TechStore</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- BOTÃO FLUTUANTE WHATSAPP -->
+    <a id="btn-whatsapp-float" class="whatsapp-float no-print" href="#" target="_blank" rel="noopener" title="Falar no WhatsApp">
+        <span>WhatsApp</span>
+    </a>
+
+    <!-- MODAL DETALHES DO PRODUTO (UC003 / UC004) -->
+    <div id="modal-detalhes" class="modal hidden no-print">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="det-nome">Detalhes do Produto</h2>
+                <button class="close-btn" onclick="fecharModal('modal-detalhes')">&times;</button>
+            </div>
+            <div class="det-layout">
+                <div class="det-img-box">
+                    <img id="det-imagem" src="/img/produtos/hardware.svg" alt="Produto">
+                </div>
+                <div class="det-info">
+                    <span class="badge-cat" id="det-categoria"></span>
+                    <p id="det-descricao" class="mt-8 muted"></p>
+                    <div class="det-price-row">
+                        <div>
+                            <strong id="det-preco" class="price-big"></strong>
+                            <div id="det-parcelamento" class="installment-text"></div>
+                        </div>
+                        <span id="det-estoque"></span>
+                    </div>
+                    <div id="det-acao-compra" class="buy-row">
+                        <label for="det-qtd">Quantidade:</label>
+                        <input type="number" id="det-qtd" value="1" min="1" class="input-qtd">
+                        <button class="btn btn-primary" onclick="adicionarAoCarrinhoDoModal()">Adicionar ao Carrinho</button>
+                    </div>
+                    <p id="det-login-aviso" class="muted mt-8 hidden">Faça login como cliente para adicionar ao carrinho.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CHECKOUT COMERCIAL (UC005 + VIACEP + PIX QR CODE) -->
+    <div id="modal-checkout" class="modal hidden no-print">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2>Finalizar Pedido</h2>
+                <button class="close-btn" onclick="fecharModal('modal-checkout')">&times;</button>
+            </div>
+
+            <div id="checkout-resumo" class="checkout-summary-box"></div>
+
+            <div class="checkout-section">
+                <h3>1. Entrega ou Retirada</h3>
+                <div class="radio-tabs mt-8">
+                    <label class="radio-card">
+                        <input type="radio" name="tipoEntrega" value="retirada" checked onchange="alternarTipoEntrega()">
+                        <span><strong>Retirada na Loja</strong><br><small class="muted">Pronto em 2h • Grátis</small></span>
+                    </label>
+                    <label class="radio-card">
+                        <input type="radio" name="tipoEntrega" value="entrega" onchange="alternarTipoEntrega()">
+                        <span><strong>Entrega no Endereço</strong><br><small class="muted">Preenchimento automático (ViaCEP)</small></span>
+                    </label>
+                </div>
+                <div id="bloco-endereco" class="hidden mt-16">
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="chk-cep">CEP</label>
+                            <div class="actions-row">
+                                <input type="text" id="chk-cep" maxlength="9" placeholder="72000-000" style="flex:1">
+                                <button type="button" class="btn btn-secondary btn-sm" onclick="buscarCepViaCep()">Buscar CEP</button>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="chk-numero">Número / Compl.</label>
+                            <input type="text" id="chk-numero" placeholder="Ex.: Lote 10, Ap 201">
+                        </div>
+                    </div>
+                    <div class="form-row-2">
+                        <div class="form-group">
+                            <label for="chk-rua">Logradouro</label>
+                            <input type="text" id="chk-rua" placeholder="Rua / Quadra">
+                        </div>
+                        <div class="form-group">
+                            <label for="chk-cidade">Bairro / Cidade - UF</label>
+                            <input type="text" id="chk-cidade" placeholder="Cidade - UF">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="checkout-section">
+                <h3>2. Forma de Pagamento (Simulado)</h3>
+                <div class="radio-tabs mt-8">
+                    <label class="radio-card">
+                        <input type="radio" name="formaPagamento" value="pix" checked onchange="alternarFormaPagamento()">
+                        <span><strong>PIX Instantâneo</strong><br><small class="muted">QR Code + Copia e Cola</small></span>
+                    </label>
+                    <label class="radio-card">
+                        <input type="radio" name="formaPagamento" value="cartao" onchange="alternarFormaPagamento()">
+                        <span><strong>Cartão de Crédito</strong><br><small class="muted">Até 10x sem juros</small></span>
+                    </label>
+                </div>
+
+                <div id="box-pagamento-pix" class="pix-box mt-16">
+                    <div id="pix-qrcode" class="pix-qr"></div>
+                    <div class="pix-info">
+                        <strong>Escaneie o QR Code ou copie o código PIX</strong>
+                        <p class="muted mt-8">Ambiente demonstrativo: clique em <em>Confirmar Pedido</em> para aprovar instantaneamente.</p>
+                        <div class="pix-copy-row mt-8">
+                            <input type="text" id="pix-copia-cola" readonly>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="copiarCodigoPix()">Copiar</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="box-pagamento-cartao" class="payment-box hidden mt-16">
+                    <div class="form-group">
+                        <label for="chk-parcelas">Parcelamento</label>
+                        <select id="chk-parcelas"></select>
+                    </div>
+                    <small class="muted">Simulação de aprovação instantânea sem cobrança real.</small>
+                </div>
+            </div>
+
+            <div class="actions-row mt-16" style="justify-content:flex-end">
+                <button class="btn btn-secondary" onclick="fecharModal('modal-checkout')">Voltar ao Carrinho</button>
+                <button class="btn btn-success" onclick="confirmarCheckout()">Confirmar Pedido</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DETALHES DO PEDIDO + COMPROVANTE + WHATSAPP (UC006) -->
+    <div id="modal-pedido" class="modal hidden">
+        <div class="modal-content modal-lg printable-area">
+            <div class="modal-header">
+                <h2 id="ped-modal-titulo">Detalhes do Pedido</h2>
+                <button class="close-btn no-print" onclick="fecharModal('modal-pedido')">&times;</button>
+            </div>
+            <div id="ped-modal-corpo"></div>
+            <div class="actions-row mt-16 no-print" style="justify-content:flex-end">
+                <button class="btn btn-secondary" onclick="window.print()">Imprimir Comprovante</button>
+                <a id="btn-pedido-whatsapp" class="btn btn-success" href="#" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CONFIRMAR CANCELAMENTO (UC007) -->
+    <div id="modal-cancelar" class="modal hidden no-print">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Confirmar Cancelamento</h2>
+                <button class="close-btn" onclick="fecharModal('modal-cancelar')">&times;</button>
+            </div>
+            <p id="cancelar-texto"></p>
+            <p class="muted mt-8">Os itens do pedido serão devolvidos automaticamente ao estoque.</p>
+            <div class="actions-row mt-16">
+                <button class="btn btn-secondary" onclick="fecharModal('modal-cancelar')">Voltar</button>
+                <button class="btn btn-danger" onclick="confirmarCancelamentoPedido()">Confirmar Cancelamento</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CADASTRO / EDIÇÃO DE PRODUTO ADMIN COM UPLOAD DE IMAGEM (UC008) -->
+    <div id="modal-produto-admin" class="modal hidden no-print">
+        <div class="modal-content modal-lg">
+            <div class="modal-header">
+                <h2 id="prod-admin-titulo">Novo Produto</h2>
+                <button class="close-btn" onclick="fecharModal('modal-produto-admin')">&times;</button>
+            </div>
+            <form id="form-produto-admin" onsubmit="salvarProdutoAdmin(event)">
+                <input type="hidden" id="prod-id">
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="prod-nome">Nome</label>
+                        <input type="text" id="prod-nome">
+                    </div>
+                    <div class="form-group">
+                        <label for="prod-categoria">Categoria</label>
+                        <input type="text" id="prod-categoria" placeholder="Ex.: Notebooks, Periféricos, Hardware">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="prod-descricao">Descrição</label>
+                    <textarea id="prod-descricao" rows="2"></textarea>
+                </div>
+                <div class="form-row-2">
+                    <div class="form-group">
+                        <label for="prod-preco">Preço Unitário (R$)</label>
+                        <input type="number" step="0.01" id="prod-preco">
+                    </div>
+                    <div class="form-group">
+                        <label for="prod-estoque">Estoque</label>
+                        <input type="number" id="prod-estoque">
+                    </div>
+                </div>
+                <div class="upload-box">
+                    <img id="prod-img-preview" src="/img/produtos/hardware.svg" alt="Preview" class="upload-preview">
+                    <div style="flex:1">
+                        <div class="form-group">
+                            <label for="prod-arquivo">Enviar Foto do Produto (JPG, PNG, WEBP, SVG)</label>
+                            <input type="file" id="prod-arquivo" accept="image/*" onchange="enviarImagemProduto(event)">
+                            <small id="upload-status" class="muted">Ou cole uma URL direta abaixo:</small>
+                        </div>
+                        <div class="form-group" style="margin-bottom:0">
+                            <input type="text" id="prod-imagem-url" placeholder="/img/produtos/notebook.svg ou https://..." oninput="atualizarPreviewImagemUrl()">
+                        </div>
+                    </div>
+                </div>
+                <div class="actions-row mt-16" style="justify-content:flex-end">
+                    <button type="button" class="btn btn-secondary" onclick="fecharModal('modal-produto-admin')">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Salvar Produto</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL ATUALIZAR ESTOQUE ADMIN (UC008) -->
+    <div id="modal-estoque-admin" class="modal hidden no-print">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Atualizar Estoque</h2>
+                <button class="close-btn" onclick="fecharModal('modal-estoque-admin')">&times;</button>
+            </div>
+            <form onsubmit="confirmarAtualizacaoEstoque(event)">
+                <input type="hidden" id="est-prod-id">
+                <p id="est-prod-nome" class="mb-16"></p>
+                <div class="form-group">
+                    <label for="est-novo-valor">Nova Quantidade em Estoque</label>
+                    <input type="number" id="est-novo-valor">
+                </div>
+                <div class="actions-row mt-16">
+                    <button type="button" class="btn btn-secondary" onclick="fecharModal('modal-estoque-admin')">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Atualizar Estoque</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="/js/app.js"></script>
+</body>
+</html>
